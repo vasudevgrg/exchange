@@ -1,37 +1,37 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Order } from '../../domain/order.entity';
+import { Order as OrderEntity } from '../../domain/order.entity';
+import { Order } from '../../infrastructure/in-memory-storage/storage.handler';
 import { Repository } from 'typeorm';
-import { FillOrderDto } from './dto/fill-order.dto';
 
 @Injectable()
 export class FillOrderHandler {
   constructor(
-    @InjectRepository(Order)
-    private readonly orderRepository: Repository<Order>,
+    @InjectRepository(OrderEntity)
+    private readonly orderRepository: Repository<OrderEntity>,
   ) {}
 
-  async handle(fills: FillOrderDto[]): Promise<Order[]> {
+  async handle(fill: Order): Promise<OrderEntity> {
     return this.orderRepository.manager.transaction(async (manager) => {
-      const updatedOrders: Order[] = [];
-
-      for (const fill of fills) {
-        const order = await manager.findOne(Order, {
-          where: { uuid: fill.order_uuid },
-          lock: { mode: 'pessimistic_write' },
-        });
-        if (!order) {
-          throw new NotFoundException(
-            `Order ${fill.order_uuid} was not found`,
-          );
-        }
-
-        order.fulfilled_quantity =
-          Number(order.fulfilled_quantity) + fill.quantity;
-        updatedOrders.push(await manager.save(Order, order));
+      const order = await manager.findOne(OrderEntity, {
+        where: { uuid: fill.id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!order) {
+        throw new NotFoundException(`Order ${fill.id} was not found`);
       }
 
-      return updatedOrders;
+      const nextFulfilled =
+        Number(order.fulfilled_quantity) + Number(fill.fulfilled_quantity);
+      if (nextFulfilled > Number(order.quantity)) {
+        throw new BadRequestException('Fill exceeds order quantity');
+      }
+      order.fulfilled_quantity = nextFulfilled;
+      return manager.save(OrderEntity, order);
     });
   }
 }

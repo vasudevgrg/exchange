@@ -10,6 +10,7 @@ import { Trade } from './domain/trade.entity';
 import { User } from './domain/user.entity';
 import { OutboxMessage } from './domain/outbox-message.entity';
 import { BuyOrderModule } from './features/buy-order/buy-order.module';
+import { SellOrderModule } from './features/sell-order/sell-order.module';
 import { CreateOrderModule } from './features/create-order/create-order.module';
 import { FillOrdersModule } from './features/fill-orders/fill-orders.module';
 import { ConsumeMessagesModule } from './features/consume-messages/consume-messages.module';
@@ -36,6 +37,7 @@ import { ConsumeMessagesModule } from './features/consume-messages/consume-messa
       }),
     }),
     BuyOrderModule,
+    SellOrderModule,
     CreateOrderModule,
     FillOrdersModule,
     ConsumeMessagesModule,

@@ -4,21 +4,18 @@ import * as path from "path";
 
 type Side = 'buy' | 'sell';
 
-interface Order {
+export class Order {
   id: string;
   price: number;
   quantity: number;
+  fulfilled_quantity: number;
+  user_id?: number | string;
   timestamp: number;
 }
 
 interface MarketOrders {
   buy: Order[];
   sell: Order[];
-}
-
-interface Fill {
-  order: Order;
-  quantity: number;
 }
 
 @Injectable()
@@ -36,7 +33,23 @@ export class StorageHandler implements OnModuleInit {
     try {
       const fileContent = await fs.readFile(filePath, 'utf8');
       const parsed = JSON.parse(fileContent);
-      this.storage = parsed.storage ?? {};
+      console.log(parsed)
+      const rawStorage = parsed.storage ?? {};
+      this.storage = Object.fromEntries(
+        Object.entries(rawStorage).map(([market, book]: [string, any]) => [
+          market,
+          {
+            buy: (book?.buy ?? []).map((o: any) => ({
+              ...o,
+              fulfilled_quantity: o.fulfilled_quantity ?? 0,
+            })),
+            sell: (book?.sell ?? []).map((o: any) => ({
+              ...o,
+              fulfilled_quantity: o.fulfilled_quantity ?? 0,
+            })),
+          },
+        ]),
+      );
       this.users = parsed.users ?? {};
       this.logger.log(`Hydrated in-memory book from ${filePath}`);
     } catch (error) {
@@ -87,36 +100,85 @@ export class StorageHandler implements OnModuleInit {
     side: Side,
     quantity: number,
     price: number,
-  ): Fill[] {
+  ): { fills: Order[]; remaining: number } {
     const orders = this.getBook(market)[side];
-    const fills: Fill[] = [];
+    const fills: Order[] = [];
     let removeCount = 0;
+    let remaining = quantity;
 
     for (const order of orders) {
-      if (quantity <= 0) break;
+      if (remaining <= 0) break;
 
-      const crosses = side === 'buy' ? order.price >= price : order.price <= price;
+      const crosses =
+        side === 'buy' ? order.price >= price : order.price <= price;
       if (!crosses) break;
 
-      const qty = Math.min(quantity, order.quantity);
-      fills.push({ order: { ...order }, quantity: qty });
-      quantity -= qty;
-      order.quantity -= qty;
+      const availableQuantity = order.quantity - order.fulfilled_quantity;
+      const qty = Math.min(remaining, availableQuantity);
 
-      if (order.quantity === 0) removeCount++;
+      remaining -= qty;
+      order.fulfilled_quantity += qty;
+
+      fills.push({ ...order, fulfilled_quantity: qty });
+
+      if (order.fulfilled_quantity >= order.quantity) removeCount++;
       else break;
     }
 
     if (removeCount > 0) orders.splice(0, removeCount);
-    return fills;
+    return { fills, remaining };
   }
 
-  getBuyOrders(market: string, quantity: number, price: number): Fill[] {
-    return this.take(market, 'buy', quantity, price);
+  placeOrder(params: {
+    id: string;
+    market: string;
+    side: Side;
+    price: number;
+    quantity: number;
+    user_id: number | string;
+  }) {
+    const oppositeSide: Side = params.side === 'buy' ? 'sell' : 'buy';
+
+    this.checkAndLockFunds(params.user_id, params.market, params.side, params.price, params.quantity);
+
+    const { fills, remaining } = this.take(
+      params.market,
+      oppositeSide,
+      params.quantity,
+      params.price,
+    );
+
+    const fulfilled_quantity = params.quantity - remaining;
+
+    if (remaining > 0) {
+      this.set(
+        {
+          id: params.id,
+          price: params.price,
+          quantity: params.quantity,
+          fulfilled_quantity,
+          user_id: params.user_id,
+          timestamp: Date.now(),
+        },
+        params.side,
+        params.market,
+      );
+    }
+
+    return {
+      fills,
+      quantity: params.quantity,
+      fulfilled_quantity,
+      remainingQuantity: remaining,
+    };
   }
 
-  getSellOrders(market: string, quantity: number, price: number): Fill[] {
-    return this.take(market, 'sell', quantity, price);
+  getBuyOrders(market: string, quantity: number, price: number): Order[] {
+    return this.take(market, 'buy', quantity, price).fills;
+  }
+
+  getSellOrders(market: string, quantity: number, price: number): Order[] {
+    return this.take(market, 'sell', quantity, price).fills;
   }
 
   updateOrder(market: string, id: string, quantity: number, side: Side): boolean {
@@ -127,6 +189,9 @@ export class StorageHandler implements OnModuleInit {
     if (index === -1) return false;
 
     const order = orders[index];
+    if (quantity <= order.fulfilled_quantity) {
+      throw new Error('Quantity must be greater than fulfilled_quantity (use cancelOrder to remove)');
+    }
 
     if (quantity <= order.quantity) {
       order.quantity = quantity;
@@ -153,5 +218,29 @@ export class StorageHandler implements OnModuleInit {
         locked: 0
       }
     }
+  }
+
+  checkAndLockFunds(user_id, market, side, price, quantity) {
+    if(side =='buy' )  {
+      if(this.users[user_id].balance.available< price*quantity) {
+          throw new Error("user has insufficient funds.")
+      }
+
+      this.users[user_id].balance.available -= price*quantity;
+      this.users[user_id].balance.locked += price*quantity;
+    } else {
+      if(this.users[user_id].stocks[market].available < quantity) {
+        this.users[user_id].stocks[market].available -= quantity;
+        this.users[user_id].stocks[market].locked += quantity;
+      }
+    }
+  }
+
+  updateBalance(fills: Order[],user_id, market, side) {
+      if(side == 'buy') {
+        fills.map(fill => {
+          
+        })
+      }
   }
 }

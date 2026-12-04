@@ -6,53 +6,37 @@ import { RedisManager } from "src/infrastructure/redis/redis-manager";
 @Injectable()
 export class BuyOrderHandler {
     constructor(
-
         private storageHandler: StorageHandler,
         private redisHandler: RedisManager
-    ) {
-
-    }
+    ) {}
 
     async handle(payload: any) {
         const { quantity, price, market, user_id } = payload;
-        const fills = this.storageHandler.getSellOrders(payload.market, payload.quantity, payload.price);
-        let totalCOnsumed = 0;
+        const orderId = randomUUID();
 
-        const fillEvents = fills.map((fill) => {
-            totalCOnsumed += fill.quantity;
-            return { order_uuid: fill.order.id, quantity: fill.quantity };
-        });
-
-        const newOrder = {
-            id: randomUUID(),
+        const {
+            fills,
+            quantity: orderQuantity,
+            fulfilled_quantity,
+        } = this.storageHandler.placeOrder({
+            id: orderId,
+            market,
+            side: 'buy',
             price,
-            quantity: quantity - totalCOnsumed,
+            quantity,
             user_id,
-            timestamp: Date.now()
-        }
-
-        if (newOrder.quantity > 0) {
-            this.storageHandler.set(newOrder,
-                'buy',
-                market
-            )
-        };
+        });
 
         await this.redisHandler.publishMessage("create_order", {
-            uuid: newOrder.id,
+            uuid: orderId,
             user_id,
             market,
-            quantity,
-            fulfilled_quantity: totalCOnsumed,
+            quantity: orderQuantity,
+            fulfilled_quantity,
         });
-        if (fillEvents.length > 0) {
-            await this.redisHandler.publishMessage(
-                "fill_order",
-                fillEvents,
-            );
+
+        for (const fill of fills) {
+            await this.redisHandler.publishMessage("fill_order", fill);
         }
-
-
-
     }
 }

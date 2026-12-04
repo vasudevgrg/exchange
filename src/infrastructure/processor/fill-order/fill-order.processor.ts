@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { FillOrderHandler } from "src/features/fill-orders/fill-order.handler";
-import { FillOrderDto } from "src/features/fill-orders/dto/fill-order.dto";
+import { Order } from "src/infrastructure/in-memory-storage/storage.handler";
 
 @Injectable()
 export class FillOrderProcessor {
@@ -8,7 +8,7 @@ export class FillOrderProcessor {
         private readonly handler: FillOrderHandler
     ) {}
 
-    async handleEvent (payload: FillOrderDto[]) {
+    async handleEvent (payload: Order) {
         await this.handler.handle(payload);
     }
 }
