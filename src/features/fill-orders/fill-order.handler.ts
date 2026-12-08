@@ -5,8 +5,8 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Order as OrderEntity } from '../../domain/order.entity';
-import { Order } from '../../infrastructure/in-memory-storage/storage.handler';
 import { Repository } from 'typeorm';
+import { FillOrderPayload } from './fill-order.interface';
 
 @Injectable()
 export class FillOrderHandler {
@@ -15,7 +15,7 @@ export class FillOrderHandler {
     private readonly orderRepository: Repository<OrderEntity>,
   ) {}
 
-  async handle(fill: Order): Promise<OrderEntity> {
+  async handle(fill: FillOrderPayload): Promise<OrderEntity> {
     return this.orderRepository.manager.transaction(async (manager) => {
       const order = await manager.findOne(OrderEntity, {
         where: { uuid: fill.id },

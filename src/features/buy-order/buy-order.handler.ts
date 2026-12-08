@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import { StorageHandler } from "src/infrastructure/in-memory-storage/storage.handler";
 import { RedisManager } from "src/infrastructure/redis/redis-manager";
+import { BuyOrderCreatedEvent, BuyOrderPayload } from "./buy-order.interface";
 
 @Injectable()
 export class BuyOrderHandler {
@@ -10,7 +11,7 @@ export class BuyOrderHandler {
         private redisHandler: RedisManager
     ) {}
 
-    async handle(payload: any) {
+    async handle(payload: BuyOrderPayload) {
         const { quantity, price, market, user_id } = payload;
         const orderId = randomUUID();
 
@@ -27,13 +28,15 @@ export class BuyOrderHandler {
             user_id,
         });
 
-        await this.redisHandler.publishMessage("create_order", {
+        const createOrderEvent: BuyOrderCreatedEvent = {
             uuid: orderId,
             user_id,
             market,
             quantity: orderQuantity,
             fulfilled_quantity,
-        });
+        };
+
+        await this.redisHandler.publishMessage("create_order", createOrderEvent);
 
         for (const fill of fills) {
             await this.redisHandler.publishMessage("fill_order", fill);

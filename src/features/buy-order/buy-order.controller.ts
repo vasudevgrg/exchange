@@ -1,5 +1,6 @@
 import { Body, Controller, HttpStatus, Post, Res } from "@nestjs/common";
 import { BuyOrderHandler } from "./buy-order.handler";
+import { BuyOrderPayload } from "./buy-order.interface";
 import { Response } from "express";
 
 @Controller('/buy-order')
@@ -10,7 +11,7 @@ export class BuyOrderController {
 
     @Post()
     async handle (
-        @Body() payload: any,
+        @Body() payload: BuyOrderPayload,
         @Res() res: Response
     ) {
 

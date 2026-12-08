@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { User } from "src/domain/user.entity";
 import { StorageHandler } from "src/infrastructure/in-memory-storage/storage.handler";
 import { Repository } from "typeorm";
+import { CreateUserPayload } from "./create-user.interface";
 
 @Injectable()
 export class CreateUserHandler {
@@ -15,7 +16,7 @@ export class CreateUserHandler {
     )
      {}
 
-    async handle (payload) {
+    async handle (payload: CreateUserPayload) {
         const {name, email, balance, password, uuid=randomUUID()} = payload;
 
 

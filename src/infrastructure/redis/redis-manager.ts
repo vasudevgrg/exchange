@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { createClient } from 'redis';
+import { RedisMessage } from './redis.interface';
 
 @Injectable()
 export class RedisManager implements OnModuleDestroy {
@@ -35,7 +36,7 @@ export class RedisManager implements OnModuleDestroy {
 
   async consumeMessages(
     pattern: string = '*'
-  ): Promise<{ message: any; channel: string }> {
+  ): Promise<RedisMessage> {
     await this.connect();
 
     return new Promise((resolve, reject) => {
