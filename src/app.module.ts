@@ -14,6 +14,7 @@ import { SellOrderModule } from './features/sell-order/sell-order.module';
 import { CreateOrderModule } from './features/create-order/create-order.module';
 import { FillOrdersModule } from './features/fill-orders/fill-orders.module';
 import { ConsumeMessagesModule } from './features/consume-messages/consume-messages.module';
+import { GetDepthModule } from './features/get-depth/get-depth.module';
 
 @Module({
     imports: [
@@ -41,6 +42,7 @@ import { ConsumeMessagesModule } from './features/consume-messages/consume-messa
     CreateOrderModule,
     FillOrdersModule,
     ConsumeMessagesModule,
+    GetDepthModule,
   ],
   controllers: [AppController],
   providers: [AppService],

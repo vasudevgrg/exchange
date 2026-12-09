@@ -4,6 +4,8 @@ import * as path from "path";
 import {
   AddUserParams,
   AssetBalance,
+  DepthLevel,
+  MarketDepth,
   MarketOrders,
   Order,
   PlaceOrderParams,
@@ -111,6 +113,31 @@ export class StorageHandler implements OnModuleInit {
 
   getBest(market: string, side: Side): Order | undefined {
     return this.storage[market]?.[side][0];
+  }
+
+  getDepth(market: string): MarketDepth {
+    const book = this.storage[market];
+    if (!book) {
+      return { bids: [], asks: [] };
+    }
+
+    const aggregate = (orders: Order[], side: Side): DepthLevel[] => {
+      const levels = new Map<number, number>();
+      for (const order of orders) {
+        const remaining = order.quantity - order.fulfilled_quantity;
+        if (remaining <= 0) continue;
+        levels.set(order.price, (levels.get(order.price) ?? 0) + remaining);
+      }
+
+      return Array.from(levels.entries())
+        .map(([price, quantity]) => ({ price, quantity }))
+        .sort((a, b) => (side === 'buy' ? b.price - a.price : a.price - b.price));
+    };
+
+    return {
+      bids: aggregate(book.buy, 'buy'),
+      asks: aggregate(book.sell, 'sell'),
+    };
   }
 
   private take(

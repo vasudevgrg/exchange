@@ -55,3 +55,13 @@ export interface AddUserParams {
   available?: number;
   balance?: number;
 }
+
+export interface DepthLevel {
+  price: number;
+  quantity: number;
+}
+
+export interface MarketDepth {
+  bids: DepthLevel[];
+  asks: DepthLevel[];
+}
