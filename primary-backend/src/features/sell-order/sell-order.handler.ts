@@ -1,45 +1,46 @@
-import { Injectable } from "@nestjs/common";
-import { randomUUID } from "node:crypto";
-import { StorageHandler } from "src/infrastructure/in-memory-storage/storage.handler";
-import { RedisManager } from "src/infrastructure/redis/redis-manager";
-import { SellOrderCreatedEvent, SellOrderPayload } from "./sell-order.interface";
+import { Injectable } from '@nestjs/common';
+import { StorageHandler } from '../../infrastructure/in-memory-storage/storage.handler';
+import { Order } from '../../infrastructure/in-memory-storage/storage.interface';
+import { RedisManager } from '../../infrastructure/redis/redis-manager';
+import {
+  cancelSideOrder,
+  executeSideOrder,
+  getOpenSideOrders,
+} from '../shared/order-execution.helper';
+import {
+  CancelSellOrderPayload,
+  CancelSellOrderResponse,
+  OpenSellOrdersQuery,
+  SellOrderPayload,
+  SellOrderResponse,
+} from './sell-order.interface';
 
 @Injectable()
 export class SellOrderHandler {
-    constructor(
-        private storageHandler: StorageHandler,
-        private redisHandler: RedisManager
-    ) {}
+  constructor(
+    private readonly storageHandler: StorageHandler,
+    private readonly redisHandler: RedisManager,
+  ) {}
 
-    async handle(payload: SellOrderPayload) {
-        const { quantity, price, market, user_id } = payload;
-        const orderId = randomUUID();
+  handle(payload: SellOrderPayload): Promise<SellOrderResponse> {
+    return executeSideOrder(
+      this.storageHandler,
+      this.redisHandler,
+      'sell',
+      payload,
+    );
+  }
 
-        const {
-            fills,
-            quantity: orderQuantity,
-            fulfilled_quantity,
-        } = this.storageHandler.placeOrder({
-            id: orderId,
-            market,
-            side: 'sell',
-            price,
-            quantity,
-            user_id,
-        });
+  cancel(payload: CancelSellOrderPayload): Promise<CancelSellOrderResponse> {
+    return cancelSideOrder(
+      this.storageHandler,
+      this.redisHandler,
+      'sell',
+      payload,
+    );
+  }
 
-        const createOrderEvent: SellOrderCreatedEvent = {
-            uuid: orderId,
-            user_id,
-            market,
-            quantity: orderQuantity,
-            fulfilled_quantity,
-        };
-
-        await this.redisHandler.publishMessage("create_order", createOrderEvent);
-
-        for (const fill of fills) {
-            await this.redisHandler.publishMessage("fill_order", fill);
-        }
-    }
+  getOpenOrders(query: OpenSellOrdersQuery): Order[] {
+    return getOpenSideOrders(this.storageHandler, 'sell', query);
+  }
 }

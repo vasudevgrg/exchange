@@ -1,20 +1,38 @@
-import { Body, Controller, HttpStatus, Post, Res } from "@nestjs/common";
-import { SellOrderHandler } from "./sell-order.handler";
-import { SellOrderPayload } from "./sell-order.interface";
-import { Response } from "express";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Query,
+} from '@nestjs/common';
+import { SellOrderHandler } from './sell-order.handler';
+import {
+  CancelSellOrderPayload,
+  OpenSellOrdersQuery,
+  SellOrderPayload,
+} from './sell-order.interface';
 
 @Controller('/sell-order')
 export class SellOrderController {
-    constructor(
-        private readonly handler: SellOrderHandler
-    ) {}
+  constructor(private readonly handler: SellOrderHandler) {}
 
-    @Post()
-    async handle(
-        @Body() payload: SellOrderPayload,
-        @Res() res: Response
-    ) {
-        await this.handler.handle(payload);
-        return res.status(HttpStatus.OK).json('order placed successfully');
-    }
+  @Post()
+  @HttpCode(HttpStatus.OK)
+  handle(@Body() payload: SellOrderPayload) {
+    return this.handler.handle(payload);
+  }
+
+  @Delete()
+  @HttpCode(HttpStatus.OK)
+  cancel(@Body() payload: CancelSellOrderPayload) {
+    return this.handler.cancel(payload);
+  }
+
+  @Get('open')
+  getOpenOrders(@Query() query: OpenSellOrdersQuery) {
+    return this.handler.getOpenOrders(query);
+  }
 }

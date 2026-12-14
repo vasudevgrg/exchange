@@ -9,7 +9,7 @@ export class GetDepthController {
 
   @Get()
   handleByQuery(@Query() query: GetDepthQuery, @Res() res: Response) {
-    const depth = this.handler.handle(query.market);
+    const depth = this.handler.handle(query.market ?? query.symbol ?? '');
     return res.status(HttpStatus.OK).json(depth);
   }
 

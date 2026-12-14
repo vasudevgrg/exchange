@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { StorageModule } from 'src/infrastructure/in-memory-storage/storage.module';
+import { StorageModule } from '../../infrastructure/in-memory-storage/storage.module';
 import { GetDepthController } from './get-depth.controller';
 import { GetDepthHandler } from './get-depth.handler';
 

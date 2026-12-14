@@ -5,13 +5,29 @@ export interface Order {
   price: number;
   quantity: number;
   fulfilled_quantity: number;
+  side?: Side;
   user_id?: number | string;
+  timestamp: number;
+}
+
+export interface OrderFill {
+  id: string;
+  markerOrderId: string;
+  price: number;
+  quantity: number;
+  fulfilled_quantity: number;
+  qty: number;
+  tradeId: number;
+  user_id?: number | string;
+  otherUserId?: number | string;
   timestamp: number;
 }
 
 export interface MarketOrders {
   buy: Order[];
   sell: Order[];
+  lastTradeId?: number;
+  currentPrice?: number;
 }
 
 export interface AssetBalance {
@@ -39,14 +55,16 @@ export interface PlaceOrderParams {
 }
 
 export interface TakeOrdersResult {
-  fills: Order[];
+  fills: OrderFill[];
   remaining: number;
 }
 
 export interface PlaceOrderResult {
-  fills: Order[];
+  orderId: string;
+  fills: OrderFill[];
   quantity: number;
   fulfilled_quantity: number;
+  executedQty: number;
   remainingQuantity: number;
 }
 
@@ -64,4 +82,9 @@ export interface DepthLevel {
 export interface MarketDepth {
   bids: DepthLevel[];
   asks: DepthLevel[];
+}
+
+export interface DepthUpdateLevels {
+  bids: [string, string][];
+  asks: [string, string][];
 }

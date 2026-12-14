@@ -1,6 +1,6 @@
-import { Command, CommandRunner } from "nest-commander";
-import { ConsumeMessagesHandler } from "src/features/consume-messages/consume-messages.handler";
-import { RedisManager } from "../redis/redis-manager";
+import { Command, CommandRunner } from 'nest-commander';
+import { ConsumeMessagesHandler } from '../../features/consume-messages/consume-messages.handler';
+import { RedisManager } from '../redis/redis-manager';
 
 @Command({ name: 'dispatch-messages' })
 export class DispatchmMessages extends CommandRunner {
@@ -15,7 +15,7 @@ export class DispatchmMessages extends CommandRunner {
     const messages = await this.handler.handle();
 
     for (const message of messages) {
-      await this.redisManager.publishMessage(message.type, message.message);
+      await this.redisManager.pushMessage(message.type, message.message);
     }
   }
 }

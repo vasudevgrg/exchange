@@ -12,6 +12,7 @@ import { OutboxMessage } from './domain/outbox-message.entity';
 import { BuyOrderModule } from './features/buy-order/buy-order.module';
 import { SellOrderModule } from './features/sell-order/sell-order.module';
 import { CreateOrderModule } from './features/create-order/create-order.module';
+import { CreateTradeModule } from './features/create-trade/create-trade.module';
 import { FillOrdersModule } from './features/fill-orders/fill-orders.module';
 import { ConsumeMessagesModule } from './features/consume-messages/consume-messages.module';
 import { GetDepthModule } from './features/get-depth/get-depth.module';
@@ -40,6 +41,7 @@ import { GetDepthModule } from './features/get-depth/get-depth.module';
     BuyOrderModule,
     SellOrderModule,
     CreateOrderModule,
+    CreateTradeModule,
     FillOrdersModule,
     ConsumeMessagesModule,
     GetDepthModule,

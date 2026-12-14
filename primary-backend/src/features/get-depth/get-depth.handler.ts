@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { StorageHandler } from 'src/infrastructure/in-memory-storage/storage.handler';
+import { StorageHandler } from '../../infrastructure/in-memory-storage/storage.handler';
 import { GetDepthResponse } from './get-depth.interface';
 
 @Injectable()
@@ -11,10 +11,10 @@ export class GetDepthHandler {
       throw new BadRequestException('market is required');
     }
 
-    const { bids, asks } = this.storageHandler.getDepth(market);
+    const { bids, asks } = this.storageHandler.getDepth(market.trim());
 
     return {
-      market,
+      market: market.trim(),
       bids,
       asks,
     };

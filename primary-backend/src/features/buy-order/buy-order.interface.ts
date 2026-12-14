@@ -1,14 +1,15 @@
-export interface BuyOrderPayload {
-  quantity: number;
-  price: number;
-  market: string;
-  user_id: number | string;
-}
+import {
+  CancelOrderPayload,
+  CancelOrderResponse,
+  OpenOrdersQuery,
+  OrderCreatedEvent,
+  PlaceOrderPayload,
+  PlaceOrderResponse,
+} from '../shared/order-execution.helper';
 
-export interface BuyOrderCreatedEvent {
-  uuid: string;
-  user_id: number | string;
-  market: string;
-  quantity: number;
-  fulfilled_quantity: number;
-}
+export type BuyOrderPayload = PlaceOrderPayload;
+export type BuyOrderCreatedEvent = OrderCreatedEvent;
+export type BuyOrderResponse = PlaceOrderResponse;
+export type CancelBuyOrderPayload = CancelOrderPayload;
+export type CancelBuyOrderResponse = CancelOrderResponse;
+export type OpenBuyOrdersQuery = OpenOrdersQuery;

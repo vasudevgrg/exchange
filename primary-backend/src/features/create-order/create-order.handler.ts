@@ -1,9 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
+import { Repository } from 'typeorm';
 import { Market } from '../../domain/market.entity';
 import { Order } from '../../domain/order.entity';
-import { Repository } from 'typeorm';
+import { User } from '../../domain/user.entity';
 import { CreateOrderDto } from './dto/create-order.dto';
 
 @Injectable()
@@ -13,6 +14,8 @@ export class CreateOrderHandler {
     private readonly orderRepository: Repository<Order>,
     @InjectRepository(Market)
     private readonly marketRepository: Repository<Market>,
+    @InjectRepository(User)
+    private readonly userRepository: Repository<User>,
   ) {}
 
   async handle(payload: CreateOrderDto): Promise<Order> {
@@ -30,14 +33,33 @@ export class CreateOrderHandler {
       return existingOrder;
     }
 
+    const resolvedUserId = await this.resolveUserId(payload.user_id);
+
     return this.orderRepository.save(
       this.orderRepository.create({
         uuid,
-        user_id: payload.user_id,
+        user_id: resolvedUserId,
         market_id: market.id,
         quantity: payload.quantity,
         fulfilled_quantity: payload.fulfilled_quantity ?? 0,
       }),
     );
+  }
+
+  private async resolveUserId(userId: number | string): Promise<number> {
+    if (typeof userId === 'number' && Number.isSafeInteger(userId)) {
+      return userId;
+    }
+
+    const trimmed = String(userId).trim();
+    if (/^\d+$/.test(trimmed)) {
+      return Number.parseInt(trimmed, 10);
+    }
+
+    const user = await this.userRepository.findOneBy({ uuid: trimmed });
+    if (!user) {
+      throw new NotFoundException(`User ${userId} not found`);
+    }
+    return user.id;
   }
 }

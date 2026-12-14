@@ -1,7 +1,8 @@
-import { DepthLevel } from 'src/infrastructure/in-memory-storage/storage.interface';
+import { DepthLevel } from '../../infrastructure/in-memory-storage/storage.interface';
 
 export interface GetDepthQuery {
-  market: string;
+  market?: string;
+  symbol?: string;
 }
 
 export interface GetDepthResponse {
