@@ -3,8 +3,12 @@
 /node_modules
 /build
 
-/primary-backend/dist
-/primary-backend/node_modules
+/api/dist
+/api/node_modules
+/db/dist
+/db/node_modules
+/engine/dist
+/engine/node_modules
 
 # Logs
 logs
